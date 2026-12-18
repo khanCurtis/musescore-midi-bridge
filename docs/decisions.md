@@ -1,0 +1,69 @@
+# Decisions
+
+Answers to the brief's open questions, and choices made while building.
+Newest last. Each says what was decided and why, so it can be revisited.
+
+## D1. Open source under GPL-3.0-or-later (2026-12-18)
+
+The project is open source from the start, licensed GPL-3.0. We use
+**GPL-3.0-or-later** rather than GPL-3.0-only: MuseScore Studio is GPL-3.0,
+and "or later" code can still be moved into a GPL-3.0-only fork if Phase 3
+decides to fork. The reverse would not be possible.
+
+Dependencies must be GPL-3.0 compatible (MIT, Apache-2.0, BSD, MPL-2.0 are
+fine). Proprietary pieces such as MuseSounds or MuseHub are never bundled.
+
+## D2. Platforms: Linux, macOS and Windows; DAWs: REAPER and Logic (2026-12-18)
+
+Everything must work on all three desktop systems. DAW handoff targets
+REAPER (all three) and Logic Pro (macOS), with Jamstik Studio as a possible
+extra target. Handoff is through files (MIDI, MusicXML) first, since that's
+what every one of these reads; deeper integration (e.g. REAPER scripts)
+comes later if it's worth it.
+
+CI builds and tests on all three systems on every push.
+
+## D3. Rust, as a companion tool beside MuseScore (2026-12-18)
+
+The goal was "whatever will be least buggy and can work with all the OSes
+and programs", choosing between Rust and C++ (MuseScore's language).
+
+Rust, because:
+- Its compiler rules out the memory and threading bugs that cause most
+  crashes in C++, which matters most in live MIDI capture.
+- One codebase builds for Linux, macOS and Windows with `cargo`. `midir`
+  covers ALSA, CoreMIDI and WinMM for live MIDI.
+- MuseScore is used through its file formats and command line, so the tool
+  doesn't need to share its language.
+
+C++ would only pay off if we fork MuseScore, which the brief defers to
+Phase 3. If we fork, the Rust core can still be linked in (C ABI) or run
+as a helper process.
+
+## D4. No hardware yet: build and test with MIDI files (2026-12-18)
+
+There's no e-kit or MIDI guitar to test against yet. Phase 1 is built and
+tested with generated MIDI files. Kit-specific drum profiles and
+guitar-specific settings get added when the hardware (or a recording from
+it) is available. Profiles never guess a brand's note map.
+
+## D5. Keep text events intact (2026-12-18)
+
+`midly::Smf::to_static()` blanks every text event (track names, lyrics,
+markers) and SysEx. Files are therefore parsed borrowing their bytes, never
+converted with `to_static`, so nothing the user recorded is lost.
+
+## D6. Hi-hat pedal thresholds read "higher = more closed" (2026-12-18)
+
+Kits differ in which end of CC 4 means "pedal down". Profiles set
+`inverted: true` for kits that send 0 when closed; the `closed_at` and
+`open_at` thresholds are always written as if higher means more closed.
+GM has no half-open hi-hat, so half-open hits are written as open unless a
+profile sets `half_open_note`.
+
+## Still open
+
+- **Accuracy bar** (brief §5.3): how much manual cleanup is acceptable per
+  instrument, especially banjo and 7-string. Needed before Phase 2 exit.
+- **Phase 0 spike**: MuseScore Studio isn't installed on the dev machine
+  yet. The template, import round-trip and VST3 checks need it.

@@ -1,0 +1,8 @@
+{
+  "name": "Template (JSON)",
+  "description": "Same format as the YAML profiles, for tools that prefer JSON. Map keys are kit notes as strings.",
+  "output_channel": 10,
+  "map": { "36": 36, "38": 38, "40": 37, "48": 48, "45": 45, "43": 43, "49": 49, "51": 51 },
+  "hihat": { "notes": [46, 26], "pedal_notes": [44], "pedal_cc": 4 },
+  "unmapped": "keep"
+}

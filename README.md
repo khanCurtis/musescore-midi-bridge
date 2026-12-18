@@ -1,0 +1,68 @@
+# musescore-midi-bridge
+
+A companion to [MuseScore Studio](https://musescore.org) that captures MIDI
+from e-drums and MIDI guitars (and later, audio) and turns it into clean
+parts ready for MuseScore's drum, tab and notation staves.
+
+MuseScore already handles playback, engraving, tab and file exchange. This
+project adds what it's missing in between: capture, kit- and
+instrument-aware cleanup, and handoff to MuseScore and DAWs (REAPER, Logic).
+See the [project brief](docs/brief.md) and the [decisions](docs/decisions.md).
+
+Status: **early, Phase 1**. Built for Linux, macOS and Windows; so far
+tested on Linux (CI covers all three once pushed).
+
+## What works now
+
+| Command | What it does |
+| --- | --- |
+| `mmb ports` | Lists MIDI inputs. |
+| `mmb capture` | Records a MIDI input to a `.mid` file. Every channel is kept, so a MIDI guitar in per-string mode keeps its strings. |
+| `mmb inspect <file>` | Tracks, channels, note ranges, controllers; `--notes` lists every note hit. |
+| `mmb drums remap <file> -p <profile>` | Maps e-kit notes to the General MIDI drums MuseScore's drum staff uses. Turns the hi-hat pedal (CC 4) into closed, half-open and open hits, and lists notes the profile doesn't cover. |
+| `mmb drums check <profile>` | Validates a profile and shows what it does. |
+| `mmb drums gm` | Lists the GM drum notes. |
+| `mmb instruments --note <note>` | Where a note can be played on 6/7-string guitar, 4/5-string bass and 5-string banjo, with `--capo` and `--tuning`. |
+
+## Quick start
+
+```sh
+cargo build --release
+./target/release/mmb ports
+./target/release/mmb capture --port 1 --seconds 10 --out take.mid
+./target/release/mmb inspect take.mid --notes
+./target/release/mmb drums remap take.mid -p profiles/drums/gm.yaml -o drums.mid
+```
+
+Then import `drums.mid` into MuseScore Studio.
+
+On Linux, building needs the ALSA headers (`alsa-lib` on Arch,
+`libasound2-dev` on Debian/Ubuntu).
+
+## Drum profiles
+
+A profile maps your kit's notes to GM drum notes. Start from
+[`profiles/drums/gm.yaml`](profiles/drums/gm.yaml), which is commented line
+by line; JSON works too ([`template.json`](profiles/drums/template.json)).
+Remap a short test take and the report lists any kit notes the profile
+doesn't cover yet.
+
+## Roadmap
+
+| Phase | Goal | State |
+| --- | --- | --- |
+| 0 | MuseScore templates, MIDI/MusicXML round-trips, VST3 checks | Not started (needs MuseScore installed) |
+| 1 | E-kit remapper, live MIDI capture | Remapper and capture done; kit-specific profiles wait for hardware |
+| 2 | String/fret solver (7-string, bass, banjo), audio-to-MIDI drafts | Instrument models and positions done |
+| 3 | Batching, cross-device and DAW export checks; fork or not | Not started |
+
+## Layout
+
+- `crates/mmb-core`: the library (MIDI files, drums, capture, instruments).
+- `crates/mmb-cli`: the `mmb` command.
+- `profiles/`: drum profiles.
+- `docs/`: brief and decisions.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).

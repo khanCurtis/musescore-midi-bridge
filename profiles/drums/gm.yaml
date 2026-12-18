@@ -1,0 +1,47 @@
+# For kits that already send General MIDI drum notes (most do for the main
+# pads). Only the hi-hat needs work: the kit sends one hi-hat note and the
+# pedal position on CC 4; this turns that into closed / open / pedal hits.
+#
+# Copy this file to start a profile for your own kit, then run
+#   mmb drums remap take.mid --profile your-kit.yaml --out clean.mid
+# and add any notes the report lists as unmapped.
+name: General MIDI kit
+description: GM drum notes pass straight through; hi-hat follows the pedal.
+
+# input_channel: 10     # uncomment to only touch channel 10
+output_channel: 10      # GM / MuseScore drums
+
+map:
+  35: 35   # Acoustic Bass Drum
+  36: 36   # Bass Drum 1
+  37: 37   # Side Stick
+  38: 38   # Acoustic Snare
+  39: 39   # Hand Clap
+  40: 40   # Electric Snare
+  41: 41   # Low Floor Tom
+  43: 43   # High Floor Tom
+  45: 45   # Low Tom
+  47: 47   # Low-Mid Tom
+  48: 48   # Hi-Mid Tom
+  49: 49   # Crash Cymbal 1
+  50: 50   # High Tom
+  51: 51   # Ride Cymbal 1
+  52: 52   # Chinese Cymbal
+  53: 53   # Ride Bell
+  55: 55   # Splash Cymbal
+  57: 57   # Crash Cymbal 2
+  59: 59   # Ride Cymbal 2
+
+hihat:
+  notes: [42, 46]      # the kit's hi-hat strike note(s)
+  pedal_notes: [44]    # foot "chick"
+  pedal_cc: 4          # pedal position controller
+  closed_at: 90        # pedal value at/above this = closed
+  open_at: 30          # at/below this = open; between = half-open
+  inverted: false      # true if your kit sends 0 when the pedal is down
+  closed_note: 42
+  open_note: 46
+  # half_open_note: 46 # GM has no half-open hat; written as open by default
+  pedal_note: 44
+
+unmapped: keep         # keep | drop
