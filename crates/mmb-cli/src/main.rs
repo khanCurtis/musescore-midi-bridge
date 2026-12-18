@@ -2,15 +2,16 @@
 //! `mmb`: command-line companion to MuseScore Studio.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, mpsc};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
-use mmb_core::capture::{CaptureSettings, Stamped, to_smf};
+use mmb_core::capture::{CaptureSettings, to_smf};
 use mmb_core::drums::{DrumProfile, HatState, Unmapped, gm_drum_name, remap};
 use mmb_core::instruments::{Instrument, parse_note};
+use mmb_core::live::{self, Recording};
 use mmb_core::smf::{self, note_name, summarize};
 
 #[derive(Parser)]
@@ -133,24 +134,13 @@ fn run(cli: Cli) -> Result<()> {
 
 // ---- Ports and capture ----
 
-fn midi_in() -> Result<midir::MidiInput> {
-    let mut input = midir::MidiInput::new("mmb").context("couldn't open the MIDI system")?;
-    // Clock, active sensing and SysEx aren't needed for a take.
-    input.ignore(midir::Ignore::All);
-    Ok(input)
-}
-
 fn ports() -> Result<()> {
-    let input = midi_in()?;
-    let ports = input.ports();
-    if ports.is_empty() {
+    let names = live::input_ports()?;
+    if names.is_empty() {
         println!("No MIDI inputs found. Plug in a device or start a virtual port.");
     }
-    for (i, p) in ports.iter().enumerate() {
-        println!(
-            "{i}: {}",
-            input.port_name(p).unwrap_or_else(|_| "(unnamed)".into())
-        );
+    for (i, n) in names.iter().enumerate() {
+        println!("{i}: {n}");
     }
     Ok(())
 }
@@ -168,49 +158,10 @@ fn capture(
     if ppq == 0 || ppq > 0x7FFF {
         bail!("--ppq must be between 1 and 32767");
     }
-    let input = midi_in()?;
-    let ports = input.ports();
-    let names: Vec<String> = ports
-        .iter()
-        .map(|p| input.port_name(p).unwrap_or_default())
-        .collect();
-    let index = match &port {
-        None if ports.len() == 1 => 0,
-        None if ports.is_empty() => bail!("no MIDI inputs found"),
-        None => bail!("several MIDI inputs: pick one with --port (see `mmb ports`)"),
-        Some(p) => match p.parse::<usize>() {
-            Ok(i) if i < ports.len() => i,
-            Ok(i) => bail!("there's no port {i} (see `mmb ports`)"),
-            Err(_) => {
-                let hits: Vec<usize> = names
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, n)| n.to_lowercase().contains(&p.to_lowercase()))
-                    .map(|(i, _)| i)
-                    .collect();
-                match hits.as_slice() {
-                    [i] => *i,
-                    [] => bail!("no port name contains {p:?} (see `mmb ports`)"),
-                    _ => bail!("{p:?} matches several ports: use its number"),
-                }
-            }
-        },
-    };
-
-    let (tx, rx) = mpsc::channel::<Stamped>();
-    let conn = input
-        .connect(
-            &ports[index],
-            "mmb-capture",
-            move |micros, bytes, _| {
-                let _ = tx.send(Stamped {
-                    micros,
-                    bytes: bytes.to_vec(),
-                });
-            },
-            (),
-        )
-        .map_err(|e| anyhow::anyhow!("couldn't connect to {}: {e}", names[index]))?;
+    let names = live::input_ports()?;
+    let index = live::find_port(&names, port.as_deref())
+        .context("see `mmb ports` for the inputs, and pick one with --port")?;
+    let recording = Recording::start(index)?;
 
     let stop = Arc::new(AtomicBool::new(false));
     {
@@ -219,19 +170,17 @@ fn capture(
             .context("couldn't set up Ctrl+C")?;
     }
     match seconds {
-        Some(s) => eprintln!("Recording from {} for {s} s...", names[index]),
-        None => eprintln!("Recording from {}. Press Ctrl+C to stop.", names[index]),
+        Some(s) => eprintln!("Recording from {} for {s} s...", recording.port_name),
+        None => eprintln!(
+            "Recording from {}. Press Ctrl+C to stop.",
+            recording.port_name
+        ),
     }
-    let started = Instant::now();
     let limit = seconds.map(Duration::from_secs_f64);
-    let mut messages = Vec::new();
-    while !stop.load(Ordering::SeqCst) && limit.is_none_or(|l| started.elapsed() < l) {
-        if let Ok(m) = rx.recv_timeout(Duration::from_millis(50)) {
-            messages.push(m);
-        }
+    while !stop.load(Ordering::SeqCst) && limit.is_none_or(|l| recording.elapsed() < l) {
+        std::thread::sleep(Duration::from_millis(20));
     }
-    conn.close();
-    messages.extend(rx.try_iter());
+    let messages = recording.stop();
 
     let out = out.unwrap_or_else(|| {
         let secs = std::time::SystemTime::now()

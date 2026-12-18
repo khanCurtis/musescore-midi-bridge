@@ -1,0 +1,138 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIDI Bridge for MuseScore</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="brand">
+      <img src="icon.png" alt="" width="36" height="36">
+      <div>
+        <strong>MIDI Bridge</strong>
+        <small>for MuseScore</small>
+      </div>
+    </div>
+    <button class="tab active" data-tab="record"><span class="ico">●</span> Record</button>
+    <button class="tab" data-tab="drums"><span class="ico">🥁</span> Clean up drums</button>
+    <button class="tab" data-tab="inspect"><span class="ico">🔍</span> Look inside a file</button>
+    <button class="tab" data-tab="frets"><span class="ico">🎸</span> Fretboard</button>
+    <div class="spacer"></div>
+    <p class="hint small">Tip: you can drop a MIDI file anywhere on this window.</p>
+  </nav>
+
+  <main>
+    <!-- ================= Record ================= -->
+    <section id="record" class="page active">
+      <h1>Record</h1>
+      <p class="lead">Play your e-drums or MIDI guitar and save the take as a MIDI file.</p>
+
+      <div class="card">
+        <label class="field">
+          <span>Input</span>
+          <div class="row">
+            <select id="rec-port"></select>
+            <button id="rec-refresh" class="ghost" title="Look for inputs again">↻ Refresh</button>
+          </div>
+          <small id="rec-port-hint" class="hint"></small>
+        </label>
+
+        <div class="recorder">
+          <button id="rec-button" class="big-record" aria-label="Start recording">
+            <span class="dot"></span>
+          </button>
+          <div>
+            <div id="rec-time" class="clock">0:00</div>
+            <div id="rec-info" class="hint">Press the red button to start.</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="take-card" class="card hidden">
+        <h2>Your take</h2>
+        <p id="take-summary"></p>
+        <label class="field inline">
+          <span>Tempo</span>
+          <input id="take-bpm" type="number" min="20" max="400" step="1" value="120"> BPM
+          <small class="hint">Only affects how the take lines up with bars in MuseScore.</small>
+        </label>
+        <div class="row">
+          <button id="take-save" class="primary">Save take…</button>
+          <button id="take-discard" class="ghost">Throw it away</button>
+        </div>
+        <div id="take-saved" class="saved hidden"></div>
+      </div>
+    </section>
+
+    <!-- ================= Drums ================= -->
+    <section id="drums" class="page">
+      <h1>Clean up drums</h1>
+      <p class="lead">Turn an e-drum recording into notes MuseScore's drum staff understands: the right drums on the right lines, and hi-hats open or closed by the pedal.</p>
+
+      <div class="card">
+        <div class="step"><span class="num">1</span> Choose a recording</div>
+        <div class="row">
+          <button id="drum-pick" class="primary">Choose MIDI file…</button>
+          <span id="drum-file" class="file">No file chosen</span>
+        </div>
+
+        <div class="step"><span class="num">2</span> Choose your kit's profile</div>
+        <div class="row">
+          <select id="drum-profile"></select>
+          <button id="drum-profile-file" class="ghost">Use a profile file…</button>
+        </div>
+        <details id="drum-profile-details">
+          <summary>What this profile does</summary>
+          <div id="drum-profile-view"></div>
+        </details>
+
+        <div class="step"><span class="num">3</span> Save the cleaned-up file</div>
+        <div class="row">
+          <button id="drum-go" class="primary" disabled>Clean up and save…</button>
+        </div>
+      </div>
+
+      <div id="drum-result" class="card hidden"></div>
+    </section>
+
+    <!-- ================= Inspect ================= -->
+    <section id="inspect" class="page">
+      <h1>Look inside a file</h1>
+      <p class="lead">See what a MIDI file holds: its tracks, channels, and which notes were played.</p>
+      <div class="card">
+        <div class="row">
+          <button id="insp-pick" class="primary">Choose MIDI file…</button>
+          <span id="insp-file" class="file">No file chosen</span>
+        </div>
+      </div>
+      <div id="insp-result"></div>
+    </section>
+
+    <!-- ================= Frets ================= -->
+    <section id="frets" class="page">
+      <h1>Fretboard</h1>
+      <p class="lead">Find every place a note can be played.</p>
+      <div class="card">
+        <div class="grid">
+          <label class="field"><span>Instrument</span><select id="fret-inst"></select></label>
+          <label class="field"><span>Note</span><input id="fret-note" value="E4" placeholder="e.g. E4, C#3, Bb2"></label>
+          <label class="field"><span>Capo</span><input id="fret-capo" type="number" min="0" max="12" value="0"></label>
+          <label class="field"><span>Tuning <small>(optional, top string first)</small></span><input id="fret-tuning" placeholder="e.g. E4 B3 G3 D3 A2 D2"></label>
+        </div>
+        <div id="fret-msg" class="hint"></div>
+      </div>
+      <div class="card fretboard-card">
+        <div id="fretboard"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="drop" class="drop hidden"><div>Drop your MIDI file</div></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

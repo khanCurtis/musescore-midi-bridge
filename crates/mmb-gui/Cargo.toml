@@ -1,0 +1,22 @@
+[package]
+name = "mmb-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Desktop app for musescore-midi-bridge: record, clean up drums, look inside MIDI files"
+
+[[bin]]
+name = "mmb-gui"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+mmb-core = { version = "0.1.0", path = "../mmb-core", features = ["live"] }
+serde = { version = "1.0.230", features = ["derive"] }
+tauri = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"

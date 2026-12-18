@@ -1,3 +1,4 @@
 /target
 *.mid.bak
 /take-*.mid
+/crates/mmb-gui/gen/schemas

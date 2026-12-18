@@ -12,7 +12,37 @@ See the [project brief](docs/brief.md) and the [decisions](docs/decisions.md).
 Status: **early, Phase 1**. Built for Linux, macOS and Windows; so far
 tested on Linux (CI covers all three once pushed).
 
-## What works now
+## The app
+
+**MIDI Bridge for MuseScore** is the desktop app, for anyone who'd rather
+not use a terminal. It has four pages:
+
+- **Record**: pick your input, press the big red button, play, press it
+  again, save the take.
+- **Clean up drums**: choose a recording (or drop it on the window), choose
+  your kit's profile, save. It shows what changed and which pads the
+  profile doesn't cover yet.
+- **Look inside a file**: tracks, channels and every note played.
+- **Fretboard**: every place a note can be played on guitar, bass or banjo,
+  with capo and alternate tunings.
+
+Run it from the source:
+
+```sh
+cargo install tauri-cli --version "^2" --locked   # once
+cd crates/mmb-gui
+cargo tauri dev        # run it
+cargo tauri build      # make an installer for this OS
+```
+
+`cargo tauri build` makes `.deb`, `.rpm` and AppImage on Linux, `.dmg`/`.app`
+on macOS, and `.msi`/`.exe` installers on Windows. Each installer has to
+be built on its own OS.
+
+On Linux, the app also needs WebKitGTK (`webkit2gtk-4.1` on Arch,
+`libwebkit2gtk-4.1-dev` on Debian/Ubuntu).
+
+## The `mmb` command
 
 | Command | What it does |
 | --- | --- |
@@ -24,7 +54,7 @@ tested on Linux (CI covers all three once pushed).
 | `mmb drums gm` | Lists the GM drum notes. |
 | `mmb instruments --note <note>` | Where a note can be played on 6/7-string guitar, 4/5-string bass and 5-string banjo, with `--capo` and `--tuning`. |
 
-## Quick start
+### Quick start
 
 ```sh
 cargo build --release
@@ -39,13 +69,32 @@ Then import `drums.mid` into MuseScore Studio.
 On Linux, building needs the ALSA headers (`alsa-lib` on Arch,
 `libasound2-dev` on Debian/Ubuntu).
 
-## Drum profiles
+### Drum profiles
 
 A profile maps your kit's notes to GM drum notes. Start from
 [`profiles/drums/gm.yaml`](profiles/drums/gm.yaml), which is commented line
 by line; JSON works too ([`template.json`](profiles/drums/template.json)).
 Remap a short test take and the report lists any kit notes the profile
 doesn't cover yet.
+
+## Testing
+
+```sh
+cargo test --all                                # every test
+cargo clippy --all-targets --all-features -- -D warnings
+```
+
+Without hardware, on Linux you can loop a MIDI file into a recording through
+the built-in "Midi Through" port:
+
+```sh
+mmb capture --port "Midi Through" --seconds 5 --out take.mid &
+aplaymidi -p 14:0 some-song.mid
+```
+
+(The app's Record page works the same way: pick "Midi Through", press
+record, then run the `aplaymidi` line.) GitHub Actions runs the tests on
+Linux, macOS and Windows for every push.
 
 ## Roadmap
 
@@ -60,6 +109,8 @@ doesn't cover yet.
 
 - `crates/mmb-core`: the library (MIDI files, drums, capture, instruments).
 - `crates/mmb-cli`: the `mmb` command.
+- `crates/mmb-gui`: the desktop app (Tauri; the window is plain HTML/CSS/JS
+  in `ui/`).
 - `profiles/`: drum profiles.
 - `docs/`: brief and decisions.
 

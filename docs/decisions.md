@@ -61,6 +61,22 @@ Kits differ in which end of CC 4 means "pedal down". Profiles set
 GM has no half-open hi-hat, so half-open hits are written as open unless a
 profile sets `half_open_note`.
 
+## D7. Desktop app: Tauri, with a plain HTML/CSS/JS window (2026-12-18)
+
+A GUI makes the tool usable by non-technical musicians. Tauri was chosen
+over egui and Slint for the friendliest look and proper installers on all
+three systems (.deb/.rpm/AppImage, .dmg, .msi). The window is plain HTML,
+CSS and JavaScript with no framework or npm build step: fewer moving parts
+to break, and anyone can edit it. All logic lives in Rust; the window only
+calls commands.
+
+The display name is "MIDI Bridge for MuseScore": it names MuseScore as what
+it works with, without presenting itself as a MuseScore product.
+
+Live recording moved into `mmb-core` (feature `live`) so the app and `mmb`
+share one recorder. Each recording runs on its own thread that owns the
+port connection, which is safe on every MIDI backend.
+
 ## Still open
 
 - **Accuracy bar** (brief §5.3): how much manual cleanup is acceptable per

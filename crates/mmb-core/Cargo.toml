@@ -7,7 +7,13 @@ repository.workspace = true
 rust-version.workspace = true
 description = "Core library for musescore-midi-bridge: MIDI normalization, drum remapping, instrument models"
 
+[features]
+default = []
+# Live MIDI input through midir (ALSA / CoreMIDI / WinMM).
+live = ["dep:midir"]
+
 [dependencies]
+midir = { version = "0.11.2", optional = true }
 midly = "0.5.3"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"

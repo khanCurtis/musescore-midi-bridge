@@ -1,0 +1,41 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "MIDI Bridge for MuseScore",
+  "mainBinaryName": "mmb-gui",
+  "version": "0.1.0",
+  "identifier": "io.github.khancurtis.midibridge",
+  "build": {
+    "frontendDist": "ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "MIDI Bridge for MuseScore",
+        "width": 1040,
+        "height": 720,
+        "minWidth": 760,
+        "minHeight": 540,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Music",
+    "shortDescription": "Record and clean up MIDI for MuseScore Studio",
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../../LICENSE",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

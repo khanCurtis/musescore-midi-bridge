@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/mmb-core", "crates/mmb-cli"]
+members = ["crates/mmb-core", "crates/mmb-cli", "crates/mmb-gui"]
 
 [workspace.package]
 version = "0.1.0"

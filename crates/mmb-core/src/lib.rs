@@ -8,12 +8,15 @@
 //!   keeping every channel (MIDI guitars send one string per channel).
 //! - [`instruments`]: tunings and fret positions for the target fretted
 //!   instruments (groundwork for the string/fret solver).
+//! - `live` (feature `live`): recording from a MIDI input port.
 //! - [`smf`]: small helpers over [`midly`] for reading, writing and
 //!   inspecting MIDI files.
 
 pub mod capture;
 pub mod drums;
 pub mod instruments;
+#[cfg(feature = "live")]
+pub mod live;
 pub mod smf;
 
 pub use midly;
