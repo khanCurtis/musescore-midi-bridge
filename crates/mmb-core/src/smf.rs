@@ -27,12 +27,40 @@ pub fn parse<'a>(bytes: &'a [u8], name: &str) -> Result<Smf<'a>> {
     })
 }
 
-/// Writes a MIDI file.
+/// Writes a MIDI file. Every track is written ending with End of Track,
+/// which the MIDI standard requires: MuseScore Studio rejects a file without
+/// it ("bad midifile: unexpected EOF"), and files from other tools sometimes
+/// leave it out.
 pub fn save(smf: &Smf, path: &Path) -> Result<()> {
-    smf.save(path).map_err(|source| Error::Io {
+    let io = |source| Error::Io {
         path: path.display().to_string(),
         source,
-    })
+    };
+    if smf.tracks.iter().all(|t| ends_track(t)) {
+        return smf.save(path).map_err(io);
+    }
+    let mut fixed = Smf::new(smf.header);
+    for t in &smf.tracks {
+        let mut t = t.clone();
+        if !ends_track(&t) {
+            t.push(TrackEvent {
+                delta: u28::new(0),
+                kind: TrackEventKind::Meta(MetaMessage::EndOfTrack),
+            });
+        }
+        fixed.tracks.push(t);
+    }
+    fixed.save(path).map_err(io)
+}
+
+fn ends_track(track: &[TrackEvent]) -> bool {
+    matches!(
+        track.last(),
+        Some(TrackEvent {
+            kind: TrackEventKind::Meta(MetaMessage::EndOfTrack),
+            ..
+        })
+    )
 }
 
 /// A track's events with absolute tick times instead of deltas.
@@ -193,6 +221,26 @@ mod tests {
         let track = to_delta(vec![(0, on(36)), (far, on(38))]);
         assert!(track.len() > 2);
         assert_eq!(to_absolute(&track).last().unwrap().0, far);
+    }
+
+    #[test]
+    fn saved_tracks_end_properly() {
+        let path = std::env::temp_dir().join(format!("mmb-eot-{}.mid", std::process::id()));
+        let mut smf = Smf::new(midly::Header::new(
+            midly::Format::SingleTrack,
+            Timing::Metrical(midly::num::u15::new(480)),
+        ));
+        smf.tracks.push(to_delta(vec![(0, on(36)), (480, on(38))]));
+        save(&smf, &path).unwrap();
+        let bytes = read(&path).unwrap();
+        let back = parse(&bytes, "t").unwrap();
+        assert!(ends_track(&back.tracks[0]));
+        assert_eq!(back.tracks[0].len(), 3);
+        // Saving it again doesn't add a second one.
+        save(&back, &path).unwrap();
+        let again = read(&path).unwrap();
+        assert_eq!(parse(&again, "t").unwrap().tracks[0].len(), 3);
+        std::fs::remove_file(path).unwrap();
     }
 
     #[test]

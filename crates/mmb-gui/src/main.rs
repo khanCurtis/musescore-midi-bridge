@@ -15,6 +15,7 @@ use mmb_core::capture::{CaptureSettings, Stamped, to_smf};
 use mmb_core::drums::{DrumProfile, HatState, Unmapped, gm_drum_name, remap as remap_drums};
 use mmb_core::instruments::{Instrument, parse_note};
 use mmb_core::live::{self, Recording};
+use mmb_core::musescore::MuseScore;
 use mmb_core::smf::{self, note_name, summarize};
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -411,6 +412,27 @@ fn discard_take(rec: State<Recorder>) -> Res<()> {
     Ok(())
 }
 
+// ---- MuseScore ----
+
+/// Where MuseScore Studio is, or None when it isn't installed (the page then
+/// explains how to get it instead of offering to open files in it).
+#[tauri::command]
+fn musescore_path() -> Option<String> {
+    MuseScore::find().map(|m| m.path.display().to_string())
+}
+
+#[tauri::command]
+fn open_in_musescore(path: String) -> Res<()> {
+    let file = Path::new(&path);
+    if !file.is_file() {
+        return Err(format!("{path} doesn't exist any more."));
+    }
+    let ms = MuseScore::find()
+        .ok_or("MuseScore Studio wasn't found. Install it from musescore.org, then try again.")?;
+    ms.open(file)
+        .map_err(|e| format!("Couldn't start MuseScore Studio: {e}"))
+}
+
 // ---- Fretboard ----
 
 #[derive(Serialize)]
@@ -489,6 +511,8 @@ fn main() {
             discard_take,
             instruments,
             positions,
+            musescore_path,
+            open_in_musescore,
         ])
         .run(tauri::generate_context!())
         .expect("couldn't start the app");

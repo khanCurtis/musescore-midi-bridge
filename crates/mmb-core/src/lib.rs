@@ -9,6 +9,8 @@
 //! - [`instruments`]: tunings and fret positions for the target fretted
 //!   instruments (groundwork for the string/fret solver).
 //! - `live` (feature `live`): recording from a MIDI input port.
+//! - [`musescore`]: finding MuseScore Studio, opening files in it and
+//!   converting with its command line.
 //! - [`smf`]: small helpers over [`midly`] for reading, writing and
 //!   inspecting MIDI files.
 
@@ -17,6 +19,7 @@ pub mod drums;
 pub mod instruments;
 #[cfg(feature = "live")]
 pub mod live;
+pub mod musescore;
 pub mod smf;
 
 pub use midly;

@@ -20,8 +20,9 @@ not use a terminal. It has four pages:
 - **Record**: pick your input, press the big red button, play, press it
   again, save the take.
 - **Clean up drums**: choose a recording (or drop it on the window), choose
-  your kit's profile, save. It shows what changed and which pads the
-  profile doesn't cover yet.
+  your kit's profile, then open it in MuseScore in one click (or just
+  save it). It shows what changed and which pads the profile doesn't
+  cover yet.
 - **Look inside a file**: tracks, channels and every note played.
 - **Fretboard**: every place a note can be played on guitar, bass or banjo,
   with capo and alternate tunings.
@@ -49,9 +50,11 @@ On Linux, the app also needs WebKitGTK (`webkit2gtk-4.1` on Arch,
 | `mmb ports` | Lists MIDI inputs. |
 | `mmb capture` | Records a MIDI input to a `.mid` file. Every channel is kept, so a MIDI guitar in per-string mode keeps its strings. |
 | `mmb inspect <file>` | Tracks, channels, note ranges, controllers; `--notes` lists every note hit. |
-| `mmb drums remap <file> -p <profile>` | Maps e-kit notes to the General MIDI drums MuseScore's drum staff uses. Turns the hi-hat pedal (CC 4) into closed, half-open and open hits, and lists notes the profile doesn't cover. |
+| `mmb drums remap <file> -p <profile>` | Maps e-kit notes to the General MIDI drums MuseScore's drum staff uses. Turns the hi-hat pedal (CC 4) into closed, half-open and open hits, and lists notes the profile doesn't cover. `--open` opens the result in MuseScore. |
 | `mmb drums check <profile>` | Validates a profile and shows what it does. |
 | `mmb drums gm` | Lists the GM drum notes. |
+| `mmb open <file>` | Opens a file in MuseScore Studio (a MIDI file is imported). |
+| `mmb musescore` | Shows which MuseScore Studio is used. Set `MMB_MUSESCORE` to point at one it doesn't find. |
 | `mmb instruments --note <note>` | Where a note can be played on 6/7-string guitar, 4/5-string bass and 5-string banjo, with `--capo` and `--tuning`. |
 
 ### Quick start
@@ -61,10 +64,12 @@ cargo build --release
 ./target/release/mmb ports
 ./target/release/mmb capture --port 1 --seconds 10 --out take.mid
 ./target/release/mmb inspect take.mid --notes
-./target/release/mmb drums remap take.mid -p profiles/drums/gm.yaml -o drums.mid
+./target/release/mmb drums remap take.mid -p profiles/drums/gm.yaml -o drums.mid --open
 ```
 
-Then import `drums.mid` into MuseScore Studio.
+`--open` hands `drums.mid` straight to MuseScore Studio. Drums import
+cleanly; guitar parts don't yet (see
+[how MuseScore imports our MIDI](docs/musescore-import.md)).
 
 On Linux, building needs the ALSA headers (`alsa-lib` on Arch,
 `libasound2-dev` on Debian/Ubuntu).
@@ -96,23 +101,29 @@ aplaymidi -p 14:0 some-song.mid
 record, then run the `aplaymidi` line.) GitHub Actions runs the tests on
 Linux, macOS and Windows for every push.
 
+With MuseScore Studio installed, `tests/musescore.rs` also imports a
+remapped take into MuseScore and checks every drum hit landed on the right
+line. It's skipped when MuseScore isn't found (as on CI for now);
+`MMB_REQUIRE_MUSESCORE=1` makes that a failure instead.
+
 ## Roadmap
 
 | Phase | Goal | State |
 | --- | --- | --- |
-| 0 | MuseScore templates, MIDI/MusicXML round-trips, VST3 checks | Not started (needs MuseScore installed) |
+| 0 | MuseScore templates, MIDI/MusicXML round-trips, VST3 checks | MIDI import checked on Linux: drums good, guitar needs work ([findings](docs/musescore-import.md)); template and VST3 to do |
 | 1 | E-kit remapper, live MIDI capture | Remapper and capture done; kit-specific profiles wait for hardware |
 | 2 | String/fret solver (7-string, bass, banjo), audio-to-MIDI drafts | Instrument models and positions done |
 | 3 | Batching, cross-device and DAW export checks; fork or not | Not started |
 
 ## Layout
 
-- `crates/mmb-core`: the library (MIDI files, drums, capture, instruments).
+- `crates/mmb-core`: the library (MIDI files, drums, capture, instruments,
+  finding and driving MuseScore).
 - `crates/mmb-cli`: the `mmb` command.
 - `crates/mmb-gui`: the desktop app (Tauri; the window is plain HTML/CSS/JS
   in `ui/`).
 - `profiles/`: drum profiles.
-- `docs/`: brief and decisions.
+- `docs/`: brief, decisions, and how MuseScore imports our files.
 
 ## License
 

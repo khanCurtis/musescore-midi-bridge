@@ -12,6 +12,7 @@ use mmb_core::capture::{CaptureSettings, to_smf};
 use mmb_core::drums::{DrumProfile, HatState, Unmapped, gm_drum_name, remap};
 use mmb_core::instruments::{Instrument, parse_note};
 use mmb_core::live::{self, Recording};
+use mmb_core::musescore::{self, MuseScore};
 use mmb_core::smf::{self, note_name, summarize};
 
 #[derive(Parser)]
@@ -73,6 +74,10 @@ enum Command {
         #[arg(long)]
         tuning: Option<String>,
     },
+    /// Open a file in MuseScore Studio (a MIDI file is imported).
+    Open { file: PathBuf },
+    /// Show which MuseScore Studio this tool uses.
+    Musescore,
 }
 
 #[derive(Subcommand)]
@@ -86,6 +91,9 @@ enum DrumsCommand {
         /// Output file. Defaults to <input>.remapped.mid.
         #[arg(short, long)]
         out: Option<PathBuf>,
+        /// Open the result in MuseScore Studio.
+        #[arg(long)]
+        open: bool,
     },
     /// Check a profile for mistakes and print what it does.
     Check { profile: PathBuf },
@@ -115,7 +123,8 @@ fn run(cli: Cli) -> Result<()> {
             input,
             profile,
             out,
-        }) => drums_remap(&input, &profile, out),
+            open,
+        }) => drums_remap(&input, &profile, out, open),
         Command::Drums(DrumsCommand::Check { profile }) => drums_check(&profile),
         Command::Drums(DrumsCommand::Gm) => {
             for n in 35..=81 {
@@ -129,7 +138,47 @@ fn run(cli: Cli) -> Result<()> {
             capo,
             tuning,
         } => instruments(note, instrument, capo, tuning),
+        Command::Open { file } => open_in_musescore(&file),
+        Command::Musescore => {
+            let ms = find_musescore()?;
+            println!("{}", ms.path.display());
+            if let Some(v) = ms.version() {
+                println!("  {v}");
+            }
+            Ok(())
+        }
     }
+}
+
+// ---- MuseScore ----
+
+fn find_musescore() -> Result<MuseScore> {
+    if let Some(ms) = MuseScore::find() {
+        return Ok(ms);
+    }
+    match std::env::var_os(musescore::ENV_VAR) {
+        Some(p) if !p.is_empty() => bail!(
+            "{} is set to {}, which isn't a file",
+            musescore::ENV_VAR,
+            Path::new(&p).display()
+        ),
+        _ => bail!(
+            "MuseScore Studio wasn't found. Install it from musescore.org, or set {} \
+             to its executable",
+            musescore::ENV_VAR
+        ),
+    }
+}
+
+fn open_in_musescore(file: &Path) -> Result<()> {
+    if !file.is_file() {
+        bail!("{} doesn't exist", file.display());
+    }
+    let ms = find_musescore()?;
+    ms.open(file)
+        .with_context(|| format!("couldn't start {}", ms.path.display()))?;
+    eprintln!("Opening {} in MuseScore Studio.", file.display());
+    Ok(())
 }
 
 // ---- Ports and capture ----
@@ -294,7 +343,7 @@ fn describe(n: u8, drums: bool) -> String {
 
 // ---- Drums ----
 
-fn drums_remap(input: &Path, profile: &Path, out: Option<PathBuf>) -> Result<()> {
+fn drums_remap(input: &Path, profile: &Path, out: Option<PathBuf>, open: bool) -> Result<()> {
     let p = DrumProfile::load(profile)?;
     let bytes = smf::read(input)?;
     let file = smf::parse(&bytes, &input.display().to_string())?;
@@ -344,6 +393,9 @@ fn drums_remap(input: &Path, profile: &Path, out: Option<PathBuf>) -> Result<()>
                 profile.display()
             );
         }
+    }
+    if open {
+        open_in_musescore(&out)?;
     }
     Ok(())
 }

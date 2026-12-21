@@ -77,9 +77,32 @@ Live recording moved into `mmb-core` (feature `live`) so the app and `mmb`
 share one recorder. Each recording runs on its own thread that owns the
 port connection, which is safe on every MIDI backend.
 
+## D8. Hand files to MuseScore by launching it; test the import with it (2026-12-21)
+
+Phase 0's MIDI import check is in [musescore-import.md](musescore-import.md).
+In short, drums import cleanly after a remap; guitars don't yet. A
+per-string capture becomes six piano staves, and strums smear. Guitar
+handoff will need MusicXML (string and fret per note), not just MIDI.
+
+To hand a file over, the app and `mmb open` start MuseScore Studio with
+the file. They don't use a plugin or talk to a running copy. This works
+on all three systems without anything installed into MuseScore.
+`mmb_core::musescore` finds the executable: `MMB_MUSESCORE`, then
+`PATH`, then the usual install folders per OS (including Flatpak and Snap
+on Linux).
+
+The import is tested by converting with MuseScore's own command line and
+reading the MusicXML back. The test skips when MuseScore isn't installed,
+which is the case on CI for now.
+
 ## Still open
 
 - **Accuracy bar** (brief §5.3): how much manual cleanup is acceptable per
   instrument, especially banjo and 7-string. Needed before Phase 2 exit.
-- **Phase 0 spike**: MuseScore Studio isn't installed on the dev machine
-  yet. The template, import round-trip and VST3 checks need it.
+- **Rest of Phase 0**: the multi-instrument `.mscz` template, VST3
+  checks, and MuseScore on macOS and Windows.
+- **Guitar handoff**: merging per-string channels into one part, lining up
+  strums, and writing MusicXML with strings and frets (see
+  [musescore-import.md](musescore-import.md)).
+- **Flams** in drum takes: fold them into the main hit, or write MusicXML
+  grace notes.

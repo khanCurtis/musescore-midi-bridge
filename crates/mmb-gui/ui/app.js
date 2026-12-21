@@ -22,6 +22,39 @@ function toast(msg, error = false) {
 }
 const fail = (e) => toast(String(e), true);
 
+// ---------- MuseScore ----------
+let musescore = null; // its path, or null when it isn't installed
+
+async function findMuseScore() {
+  musescore = await invoke("musescore_path").catch(() => null);
+  const b = $("drum-go-open");
+  if (!musescore && b) {
+    b.remove();
+    $("drum-go").className = "primary";
+  }
+}
+
+// A button that opens a file in MuseScore, or a note on getting MuseScore.
+function museScoreButton(id) {
+  return musescore
+    ? `<button class="primary" id="${id}">Open in MuseScore</button>`
+    : `<span class="hint">Install MuseScore Studio (musescore.org) to open this straight in it.</span>`;
+}
+
+async function openInMuseScore(path) {
+  try {
+    await invoke("open_in_musescore", { path });
+    toast("Opening in MuseScore Studio…");
+  } catch (e) {
+    fail(e);
+  }
+}
+
+function wireMuseScoreButton(id, path) {
+  const b = $(id);
+  if (b) b.onclick = () => openInMuseScore(path);
+}
+
 // ---------- Tabs ----------
 function show(tab) {
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
@@ -120,12 +153,15 @@ $("take-save").onclick = async () => {
     const box = $("take-saved");
     box.innerHTML = `Saved <b>${esc(fileName(saved))}</b>.
       <div class="row" style="margin-top:8px">
-        <button class="ghost" id="take-reveal">Show in folder</button>
         <button class="ghost" id="take-drums">Clean up drums</button>
+        <button class="ghost" id="take-open">Open in MuseScore as is</button>
+        <button class="ghost" id="take-reveal">Show in folder</button>
         <button class="ghost" id="take-inspect">Look inside</button>
       </div>`;
     box.classList.remove("hidden");
     $("take-reveal").onclick = () => T.opener.revealItemInDir(saved).catch(fail);
+    if (musescore) wireMuseScoreButton("take-open", saved);
+    else $("take-open").remove();
     $("take-drums").onclick = () => { setDrumFile(saved); show("drums"); };
     $("take-inspect").onclick = () => { inspectFile(saved); show("inspect"); };
   } catch (e) {
@@ -193,6 +229,7 @@ function setDrumFile(path) {
   drumFile = path;
   $("drum-file").textContent = fileName(path);
   $("drum-go").disabled = false;
+  if ($("drum-go-open")) $("drum-go-open").disabled = false;
   $("drum-result").classList.add("hidden");
 }
 
@@ -201,7 +238,10 @@ $("drum-pick").onclick = async () => {
   if (path) setDrumFile(path);
 };
 
-$("drum-go").onclick = async () => {
+$("drum-go").onclick = () => cleanUpDrums(false);
+$("drum-go-open").onclick = () => cleanUpDrums(true);
+
+async function cleanUpDrums(openAfter) {
   if (!drumFile) return;
   const suggested = await invoke("default_output", { input: drumFile });
   const output = await T.dialog.save({ defaultPath: suggested, filters: MIDI_FILTER });
@@ -226,15 +266,17 @@ $("drum-go").onclick = async () => {
         ${r.mapped.map(([f, t, n, c]) => `<tr><td>${f}</td><td>${t} · ${esc(n)}</td><td class="num">${c}</td></tr>`).join("")}
         </table></details>
       <div class="row" style="margin-top:14px">
+        ${museScoreButton("drum-open")}
         <button class="ghost" id="drum-reveal">Show in folder</button>
-        <span class="hint">Next: open it in MuseScore Studio (File → Import).</span>
       </div>`;
     card.classList.remove("hidden");
     $("drum-reveal").onclick = () => T.opener.revealItemInDir(r.output).catch(fail);
+    wireMuseScoreButton("drum-open", r.output);
+    if (openAfter) openInMuseScore(r.output);
   } catch (e) {
     fail(e);
   }
-};
+}
 
 // ---------- Inspect ----------
 async function inspectFile(path) {
@@ -352,6 +394,7 @@ T.webview.getCurrentWebview().onDragDropEvent((e) => {
 });
 
 // ---------- Start ----------
+findMuseScore();
 loadPorts();
 loadProfiles();
 loadInstruments().catch(fail);
